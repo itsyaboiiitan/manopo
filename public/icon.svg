@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#9F1239"/>
+  <rect x="88" y="138" width="336" height="236" rx="28" fill="#F8F7F4"/>
+  <path d="M96 156L244 268C251.1 273.3 260.9 273.3 268 268L416 156" stroke="#9F1239" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="272" r="56" fill="#9F1239"/>
+  <circle cx="256" cy="272" r="46" stroke="#FDE68A" stroke-width="4" stroke-dasharray="6 4"/>
+  <text x="256" y="294" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" fill="#FFFFFF">₱</text>
+</svg>
