@@ -5,7 +5,7 @@ import {
   Recipient,
   RecipientGroup,
 } from '../types';
-import { createSamplePlannerState } from '../data/sampleData';
+import { createEmptyPlannerState } from '../data/sampleData';
 
 export const STORAGE_KEY = 'aguinaldo-planner-v1';
 const VALID_DENOM_SET = new Set(ALL_DENOMS_DESC);
@@ -130,18 +130,18 @@ export function hasSavedPlannerData(): boolean {
 
 export function loadPlannerState(): PlannerState {
   if (typeof window === 'undefined') {
-    return createSamplePlannerState();
+    return createEmptyPlannerState();
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return createSamplePlannerState();
+      return createEmptyPlannerState();
     }
     const parsed = JSON.parse(raw);
     const validated = validatePlannerState(parsed);
-    return validated ?? createSamplePlannerState();
+    return validated ?? createEmptyPlannerState();
   } catch {
-    return createSamplePlannerState();
+    return createEmptyPlannerState();
   }
 }
 
@@ -177,5 +177,5 @@ export function getBackupFilename(): string {
   const yyyy = today.getFullYear();
   const mm = String(today.getMonth() + 1).padStart(2, '0');
   const dd = String(today.getDate()).padStart(2, '0');
-  return `aguinaldo-plan-${yyyy}-${mm}-${dd}.json`;
+  return `manopo-plan-${yyyy}-${mm}-${dd}.json`;
 }

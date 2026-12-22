@@ -13,6 +13,8 @@ interface EnvelopePreviewProps {
   onResetPacked: () => void;
 }
 
+const PAGE_SIZE = 8;
+
 export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
   breakdowns,
   packedCount,
@@ -21,6 +23,7 @@ export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
   onResetPacked,
 }) => {
   const [filter, setFilter] = useState<PackingFilter>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const totalCount = breakdowns.length;
   const unpackedCount = totalCount - packedCount;
@@ -39,6 +42,12 @@ export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
         return breakdowns;
     }
   }, [breakdowns, filter]);
+
+  const displayedItems = useMemo(
+    () => visibleItems.slice(0, visibleCount),
+    [visibleItems, visibleCount],
+  );
+  const remainingCount = Math.max(0, visibleItems.length - visibleCount);
 
   return (
     <section
@@ -112,7 +121,10 @@ export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setFilter(tab.id)}
+                  onClick={() => {
+                    setFilter(tab.id);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
                   className={`min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? tab.id === 'warnings'
@@ -166,8 +178,9 @@ export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
           </button>
         </div>
       ) : (
+        <>
         <ul className="divide-y divide-hairline">
-          {visibleItems.map((item) => {
+          {displayedItems.map((item) => {
             const { recipient } = item;
             const isPacked = Boolean(recipient.isPacked);
             const hasWarning = item.remainder > 0;
@@ -242,6 +255,29 @@ export const EnvelopePreview: React.FC<EnvelopePreviewProps> = ({
             );
           })}
         </ul>
+        {visibleItems.length > PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-hairline bg-paper/25 px-5 py-3.5 sm:px-6">
+            {remainingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-full border border-hairline-strong bg-sheet px-4 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent tabular-nums"
+              >
+                Load more ({remainingCount} remaining)
+              </button>
+            )}
+            {visibleCount > PAGE_SIZE && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount(PAGE_SIZE)}
+                className="inline-flex min-h-[38px] items-center justify-center px-2 text-xs font-medium text-ink-muted underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                Show less
+              </button>
+            )}
+          </div>
+        )}
+        </>
       )}
     </section>
   );

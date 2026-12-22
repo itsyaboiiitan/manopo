@@ -10,7 +10,6 @@ export const SAMPLE_GROUPS: RecipientGroup[] = [
     id: 'grp-inaanak',
     name: 'Inaanak',
     defaultAmount: 300,
-    preferredDenoms: [100],
   },
   {
     id: 'grp-cousins',
@@ -20,7 +19,6 @@ export const SAMPLE_GROUPS: RecipientGroup[] = [
     id: 'grp-elders',
     name: 'Lolo, Lola & Elders',
     defaultAmount: 1000,
-    preferredDenoms: [1000, 500],
   },
   {
     id: 'grp-helpers',
@@ -49,7 +47,7 @@ export const SAMPLE_RECIPIENTS: Recipient[] = [
     name: 'Mateo Reyes',
     amount: 250,
     groupId: 'grp-inaanak',
-    note: 'Check remainder demo',
+    note: 'For school supplies',
     isPacked: false,
   },
   {
@@ -64,7 +62,6 @@ export const SAMPLE_RECIPIENTS: Recipient[] = [
     name: 'Bea Villanueva',
     amount: 300,
     groupId: 'grp-cousins',
-    preferredDenoms: [100],
     note: 'Likes smaller bills',
     isPacked: true,
   },

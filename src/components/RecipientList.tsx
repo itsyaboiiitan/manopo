@@ -39,6 +39,10 @@ interface RecipientListProps {
   onLoadSample: () => void;
 }
 
+const MIN_AMOUNT = 1;
+const MAX_AMOUNT = 100000;
+const PAGE_SIZE = 8;
+
 export const RecipientList: React.FC<RecipientListProps> = ({
   groups,
   breakdowns,
@@ -57,11 +61,13 @@ export const RecipientList: React.FC<RecipientListProps> = ({
   const [note, setNote] = useState('');
   const [showAddDetails, setShowAddDetails] = useState(false);
   const [formError, setFormError] = useState('');
+  const [editError, setEditError] = useState('');
 
   const [showFilters, setShowFilters] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [activeGroupFilter, setActiveGroupFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<{
     name: string;
@@ -107,23 +113,47 @@ export const RecipientList: React.FC<RecipientListProps> = ({
     });
   }, [breakdowns, activeGroupFilter, searchQuery]);
 
+  const displayedBreakdowns = useMemo(
+    () => filteredBreakdowns.slice(0, visibleCount),
+    [filteredBreakdowns, visibleCount],
+  );
+  const remainingCount = Math.max(0, filteredBreakdowns.length - visibleCount);
+
+  const validateAmount = (raw: string): { value?: number; error?: string } => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { error: `Enter an amount between ${formatPeso(MIN_AMOUNT)} and ${formatPeso(MAX_AMOUNT)}.` };
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      return { error: `Enter a valid number between ${formatPeso(MIN_AMOUNT)} and ${formatPeso(MAX_AMOUNT)}.` };
+    }
+    if (!Number.isInteger(parsed)) {
+      return { error: 'Please enter a whole peso amount (no centavos).' };
+    }
+    if (parsed < MIN_AMOUNT || parsed > MAX_AMOUNT) {
+      return { error: `Amount must be between ${formatPeso(MIN_AMOUNT)} and ${formatPeso(MAX_AMOUNT)}.` };
+    }
+    return { value: parsed };
+  };
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
-    const parsedAmount = Number(amountInput);
 
     if (!trimmedName) {
       setFormError('Please enter a recipient name.');
       return;
     }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setFormError('Enter a peso amount greater than 0.');
+    const amountCheck = validateAmount(amountInput);
+    if (amountCheck.error || amountCheck.value === undefined) {
+      setFormError(amountCheck.error ?? 'Enter a valid peso amount.');
       return;
     }
 
     onAddRecipient({
       name: trimmedName,
-      amount: Math.round(parsedAmount),
+      amount: amountCheck.value,
       groupId: effectiveDefaultGroupId,
       note: note.trim() || undefined,
       isPacked: false,
@@ -135,6 +165,7 @@ export const RecipientList: React.FC<RecipientListProps> = ({
 
   const startEdit = (recipient: Recipient) => {
     setEditingId(recipient.id);
+    setEditError('');
     setOpenLockId(null);
     setEditDraft({
       name: recipient.name,
@@ -146,16 +177,22 @@ export const RecipientList: React.FC<RecipientListProps> = ({
 
   const commitEdit = (id: string) => {
     const trimmedName = editDraft.name.trim();
-    const parsedAmount = Number(editDraft.amount);
-    if (!trimmedName || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (!trimmedName) {
+      setEditError('Please enter a recipient name.');
+      return;
+    }
+    const amountCheck = validateAmount(editDraft.amount);
+    if (amountCheck.error || amountCheck.value === undefined) {
+      setEditError(amountCheck.error ?? 'Enter a valid peso amount.');
       return;
     }
     onUpdateRecipient(id, {
       name: trimmedName,
-      amount: Math.round(parsedAmount),
+      amount: amountCheck.value,
       groupId: editDraft.groupId,
       note: editDraft.note.trim() || undefined,
     });
+    setEditError('');
     setEditingId(null);
   };
 
@@ -235,6 +272,7 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                   setConfirmClear(false);
                   setActiveGroupFilter('all');
                   setSearchQuery('');
+                  setVisibleCount(PAGE_SIZE);
                 }}
                 className="inline-flex min-h-[38px] items-center rounded-full bg-cta px-3.5 text-xs font-semibold text-cta-ink hover:bg-cta-hover whitespace-nowrap shrink-0"
               >
@@ -255,10 +293,11 @@ export const RecipientList: React.FC<RecipientListProps> = ({
       {/* Add Form — cleanly stacked rows so presets & button never overlap */}
       <form
         onSubmit={handleAdd}
+        noValidate
         className="border-b border-hairline bg-paper/40 px-5 py-4 sm:px-6"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-8">
+          <div className="sm:col-span-7">
             <label
               htmlFor="recipient-name"
               className="mb-1 block text-xs font-medium text-ink-muted"
@@ -278,18 +317,24 @@ export const RecipientList: React.FC<RecipientListProps> = ({
             />
           </div>
 
-          <div className="sm:col-span-4">
-            <label
-              htmlFor="recipient-amount"
-              className="mb-1 block text-xs font-medium text-ink-muted"
-            >
-              Amount (₱)
-            </label>
+          <div className="sm:col-span-5">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-1">
+              <label
+                htmlFor="recipient-amount"
+                className="text-xs font-medium text-ink-muted"
+              >
+                Amount (₱)
+              </label>
+              <span className="text-[11px] text-ink-subtle tabular-nums whitespace-nowrap">
+                Min: {formatPeso(MIN_AMOUNT)} · Max: {formatPeso(MAX_AMOUNT)}
+              </span>
+            </div>
             <input
               id="recipient-amount"
               type="number"
               inputMode="numeric"
-              min={1}
+              min={MIN_AMOUNT}
+              max={MAX_AMOUNT}
               step={1}
               value={amountInput}
               onChange={(e) => {
@@ -420,7 +465,10 @@ export const RecipientList: React.FC<RecipientListProps> = ({
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
             <button
               type="button"
-              onClick={() => setActiveGroupFilter('all')}
+              onClick={() => {
+                setActiveGroupFilter('all');
+                setVisibleCount(PAGE_SIZE);
+              }}
               className={`min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 activeGroupFilter === 'all'
                   ? 'bg-filter-bg text-filter-ink'
@@ -437,7 +485,10 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                 <button
                   key={g.id}
                   type="button"
-                  onClick={() => setActiveGroupFilter(g.id)}
+                  onClick={() => {
+                    setActiveGroupFilter(g.id);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
                   className={`min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     activeGroupFilter === g.id
                       ? 'bg-filter-bg text-filter-ink'
@@ -458,7 +509,10 @@ export const RecipientList: React.FC<RecipientListProps> = ({
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
               placeholder="Search name"
               aria-label="Search recipients"
               className="min-h-[38px] w-full rounded-lg border border-hairline bg-sheet pl-9 pr-3 text-xs text-ink placeholder:text-ink-subtle"
@@ -505,8 +559,9 @@ export const RecipientList: React.FC<RecipientListProps> = ({
           </button>
         </div>
       ) : (
+        <>
         <ul className="divide-y divide-hairline">
-          {filteredBreakdowns.map((item) => {
+          {displayedBreakdowns.map((item) => {
             const { recipient } = item;
             const isEditing = editingId === recipient.id;
             const isLockOpen = openLockId === recipient.id;
@@ -528,33 +583,37 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                       e.preventDefault();
                       commitEdit(recipient.id);
                     }}
+                    noValidate
                     className="space-y-3"
                   >
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                       <input
                         type="text"
                         value={editDraft.name}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditDraft((prev) => ({
                             ...prev,
                             name: e.target.value,
-                          }))
-                        }
+                          }));
+                          if (editError) setEditError('');
+                        }}
                         aria-label="Edit recipient name"
                         className="min-h-[42px] rounded-lg border border-hairline-strong bg-sheet px-3 text-sm text-ink sm:col-span-5"
                       />
                       <input
                         type="number"
                         inputMode="numeric"
-                        min={1}
+                        min={MIN_AMOUNT}
+                        max={MAX_AMOUNT}
                         step={1}
                         value={editDraft.amount}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setEditDraft((prev) => ({
                             ...prev,
                             amount: e.target.value,
-                          }))
-                        }
+                          }));
+                          if (editError) setEditError('');
+                        }}
                         aria-label="Edit peso amount"
                         className="min-h-[42px] rounded-lg border border-hairline-strong bg-sheet px-3 font-mono text-sm text-ink tabular-nums sm:col-span-3"
                       />
@@ -576,6 +635,11 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                         ))}
                       </select>
                     </div>
+                    {editError && (
+                      <p className="text-xs font-medium text-warn-text" role="alert">
+                        {editError}
+                      </p>
+                    )}
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <input
                         type="text"
@@ -595,9 +659,10 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                           type="button"
                           onClick={() => {
                             onDuplicateRecipient(recipient.id);
+                            setEditError('');
                             setEditingId(null);
                           }}
-                          className="min-h-[40px] rounded-lg border border-hairline bg-sheet px-3 text-xs font-medium text-ink-muted hover:text-ink"
+                          className="min-h-[40px] rounded-full border border-hairline bg-sheet px-3 text-xs font-medium text-ink-muted hover:text-ink"
                         >
                           Duplicate
                         </button>
@@ -609,7 +674,10 @@ export const RecipientList: React.FC<RecipientListProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditingId(null)}
+                          onClick={() => {
+                            setEditError('');
+                            setEditingId(null);
+                          }}
                           className="min-h-[40px] rounded-full border border-hairline-strong bg-sheet px-3.5 text-xs font-medium text-ink-muted hover:text-ink"
                         >
                           Cancel
@@ -777,6 +845,29 @@ export const RecipientList: React.FC<RecipientListProps> = ({
             );
           })}
         </ul>
+        {filteredBreakdowns.length > PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-hairline bg-paper/25 px-5 py-3.5 sm:px-6">
+            {remainingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-full border border-hairline-strong bg-sheet px-4 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent tabular-nums"
+              >
+                Load more ({remainingCount} remaining)
+              </button>
+            )}
+            {visibleCount > PAGE_SIZE && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount(PAGE_SIZE)}
+                className="inline-flex min-h-[38px] items-center justify-center px-2 text-xs font-medium text-ink-muted underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                Show less
+              </button>
+            )}
+          </div>
+        )}
+        </>
       )}
 
       <BulkImportModal

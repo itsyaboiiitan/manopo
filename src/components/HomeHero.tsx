@@ -5,6 +5,7 @@ import {
   Moon,
   Sparkles,
   Sun,
+  Upload,
 } from 'lucide-react';
 import { Theme } from '../hooks/useTheme';
 import { BrandMark } from './BrandMark';
@@ -13,7 +14,9 @@ interface HomeHeroProps {
   theme: Theme;
   onToggleTheme: () => void;
   hasSavedList: boolean;
+  isExiting?: boolean;
   onStartPlanning: () => void;
+  onOpenPlanner: () => void;
   onContinueSaved: () => void;
   onTrySample: () => void;
   onOpenBackup: () => void;
@@ -31,7 +34,9 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
   theme,
   onToggleTheme,
   hasSavedList,
+  isExiting = false,
   onStartPlanning,
+  onOpenPlanner,
   onContinueSaved,
   onTrySample,
   onOpenBackup,
@@ -39,7 +44,11 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
   const isDark = theme === 'dark';
 
   return (
-    <div className="capiz-canvas relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip overflow-y-hidden print-hidden">
+    <div
+      className={`capiz-canvas relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip print-hidden ${
+        isExiting ? 'animate-hero-exit pointer-events-none' : ''
+      }`}
+    >
       {/* Soft Drifting Antique-Gold Bokeh Particles (CSS-only, calm & non-blocking) */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {BOKEH_ORBS.map((orb, idx) => (
@@ -82,18 +91,11 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           >
             Sample List
           </button>
-          <button
-            type="button"
-            onClick={onOpenBackup}
-            className="transition-colors hover:text-ink hover:underline underline-offset-4 whitespace-nowrap"
-          >
-            Backup
-          </button>
         </nav>
 
         <button
           type="button"
-          onClick={onStartPlanning}
+          onClick={onOpenPlanner}
           className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-hairline-strong bg-sheet/80 px-4 text-xs font-semibold text-ink backdrop-blur-sm transition-colors hover:border-accent hover:text-accent sm:text-sm whitespace-nowrap shrink-0"
         >
           Open planner
@@ -521,14 +523,25 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           </p>
 
           <div className="mt-6 flex flex-col items-start gap-3.5 sm:mt-7 sm:gap-4">
-            <button
-              type="button"
-              onClick={onStartPlanning}
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-cta px-7 py-3 text-base font-bold text-cta-ink shadow-lg shadow-black/20 transition-colors hover:bg-cta-hover whitespace-nowrap"
-            >
-              Start planning
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </button>
+            <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={onStartPlanning}
+                className="btn-3d-cta inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-cta px-7 py-3 text-base font-bold text-cta-ink hover:bg-cta-hover whitespace-nowrap"
+              >
+                Start planning
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenBackup}
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-hairline-strong bg-sheet/80 px-6 py-3 text-sm font-semibold text-ink backdrop-blur-sm transition-colors hover:border-accent hover:text-accent whitespace-nowrap"
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Restore JSON
+              </button>
+            </div>
 
             {/* Single quiet horizontal row of unboxed icon links */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-muted">
@@ -576,6 +589,47 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           </div>
         </div>
       </main>
+
+      {/* Compact How It Works Strip (calm, below the fold) */}
+      <section
+        aria-labelledby="how-it-works-heading"
+        className="relative z-10 border-t border-hairline/70 print-hidden"
+      >
+        <div className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8">
+          <p
+            id="how-it-works-heading"
+            className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-subtle"
+          >
+            How it works
+          </p>
+          <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+            <li className="flex items-start gap-3">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft font-mono text-xs font-semibold text-accent tabular-nums">
+                1
+              </span>
+              <p className="pt-0.5 text-sm leading-snug text-ink-muted">
+                <strong className="font-semibold text-ink">Add names</strong> &amp; peso amounts
+              </p>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft font-mono text-xs font-semibold text-accent tabular-nums">
+                2
+              </span>
+              <p className="pt-0.5 text-sm leading-snug text-ink-muted">
+                <strong className="font-semibold text-ink">Optional:</strong> lock preferred bills per group
+              </p>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft font-mono text-xs font-semibold text-accent tabular-nums">
+                3
+              </span>
+              <p className="pt-0.5 text-sm leading-snug text-ink-muted">
+                <strong className="font-semibold text-ink">Check off ampao</strong> &amp; bring your bank withdrawal slip
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
 
       {/* Minimal Quiet Homepage Footer */}
       <footer className="relative z-10 border-t border-hairline/70 print-hidden">

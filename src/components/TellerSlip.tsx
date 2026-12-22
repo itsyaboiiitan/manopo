@@ -3,8 +3,11 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCopy,
   Download,
+  FileCode2,
+  FileJson,
   Info,
   Printer,
   X,
@@ -26,6 +29,7 @@ interface TellerSlipProps {
   onIncludePackingInPrintChange: (checked: boolean) => void;
   onCopySuccess: () => void;
   onCopyError: () => void;
+  onExportJson: () => void;
 }
 
 function escapeHtml(value: string): string {
@@ -260,11 +264,74 @@ export const TellerSlip: React.FC<TellerSlipProps> = ({
   onIncludePackingInPrintChange,
   onCopySuccess,
   onCopyError,
+  onExportJson,
 }) => {
   const [copied, setCopied] = useState(false);
   const [printBlocked, setPrintBlocked] = useState(false);
+  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
+  const [dropdownRendered, setDropdownRendered] = useState(false);
+  const [dropdownClosing, setDropdownClosing] = useState(false);
+  const dropdownTimerRef = useRef<number | null>(null);
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
   const printTimerRef = useRef<number | null>(null);
   const beforePrintCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (isDownloadOpen) {
+      if (dropdownTimerRef.current !== null) {
+        window.clearTimeout(dropdownTimerRef.current);
+        dropdownTimerRef.current = null;
+      }
+      setDropdownClosing(false);
+      setDropdownRendered(true);
+    } else if (dropdownRendered) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        setDropdownRendered(false);
+        setDropdownClosing(false);
+      } else {
+        setDropdownClosing(true);
+        dropdownTimerRef.current = window.setTimeout(() => {
+          setDropdownRendered(false);
+          setDropdownClosing(false);
+          dropdownTimerRef.current = null;
+        }, 200);
+      }
+    }
+  }, [isDownloadOpen, dropdownRendered]);
+
+  useEffect(() => {
+    return () => {
+      if (dropdownTimerRef.current !== null) {
+        window.clearTimeout(dropdownTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDownloadOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        downloadMenuRef.current &&
+        !downloadMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsDownloadOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsDownloadOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDownloadOpen]);
 
   useEffect(() => {
     return () => {
@@ -665,15 +732,83 @@ export const TellerSlip: React.FC<TellerSlipProps> = ({
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={handleDownloadHtml}
-              disabled={result.items.length === 0}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-hairline-strong bg-sheet px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download (.html)
-            </button>
+            <div ref={downloadMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDownloadOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={isDownloadOpen}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-hairline-strong bg-sheet px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent whitespace-nowrap"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-150 ${
+                    isDownloadOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {dropdownRendered && (
+                <div
+                  role="menu"
+                  aria-label="Download options"
+                  className={`absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-hairline-strong bg-sheet p-1.5 shadow-xl sm:left-1/2 sm:right-auto sm:w-64 sm:-translate-x-1/2 print-hidden ${
+                    dropdownClosing
+                      ? 'animate-dropdown-out pointer-events-none'
+                      : 'animate-dropdown-in'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={result.items.length === 0}
+                    onClick={() => {
+                      handleDownloadHtml();
+                      setIsDownloadOpen(false);
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <FileCode2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-ink">
+                        Download as .html
+                      </span>
+                      <span className="block text-[11px] text-ink-muted">
+                        Printable black-and-white slip
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onExportJson();
+                      setIsDownloadOpen(false);
+                    }}
+                    className="mt-0.5 flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-paper"
+                  >
+                    <FileJson
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-ink">
+                        Download as .json
+                      </span>
+                      <span className="block text-[11px] text-ink-muted">
+                        Full ManoPo backup plan
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

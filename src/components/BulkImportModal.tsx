@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, X } from 'lucide-react';
 import { Recipient, RecipientGroup } from '../types';
 import { formatPeso } from '../utils/calculateBills';
@@ -17,6 +17,8 @@ Maria, 300
 Tito Boy - ₱1,000
 Ate Ana: 500`;
 
+const CLOSE_ANIM_MS = 220;
+
 export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   isOpen,
   onClose,
@@ -24,6 +26,9 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   defaultGroupId,
   onImportRecipients,
 }) => {
+  const [rendered, setRendered] = useState(isOpen);
+  const [closing, setClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
   const [rawText, setRawText] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState(defaultGroupId);
 
@@ -33,7 +38,53 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
 
   const parsed = useMemo(() => parseBulkRecipients(rawText), [rawText]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setClosing(false);
+      setRendered(true);
+    } else if (rendered) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        setRendered(false);
+        setClosing(false);
+      } else {
+        setClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+          setRendered(false);
+          setClosing(false);
+          closeTimerRef.current = null;
+        }, CLOSE_ANIM_MS);
+      }
+    }
+  }, [isOpen, rendered]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!rendered || closing) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRawText('');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [rendered, closing, onClose]);
+
+  if (!rendered) return null;
 
   const handleClose = () => {
     setRawText('');
@@ -59,14 +110,18 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center print-hidden"
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-[2px] sm:items-center print-hidden ${
+        closing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop-in'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="bulk-import-title"
       onClick={handleClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-hairline bg-sheet shadow-xl"
+        className={`flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-hairline bg-sheet shadow-xl ${
+          closing ? 'animate-modal-sheet-out' : 'animate-modal-sheet-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-4 sm:px-6">
@@ -86,7 +141,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
             type="button"
             onClick={handleClose}
             aria-label="Close bulk import modal"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-paper hover:text-ink"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-paper hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>

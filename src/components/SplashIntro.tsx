@@ -3,9 +3,9 @@ import { BrandMark } from './BrandMark';
 
 const SPLASH_SESSION_KEY = 'manopo-splash-shown';
 const TARGET_AMOUNT = 1000;
-const COUNT_DURATION_MS = 920;
-const HOLD_BEFORE_FADE_MS = 1280;
-const FADE_OUT_MS = 320;
+const COUNT_DURATION_MS = 1650;
+const HOLD_BEFORE_FADE_MS = 2150;
+const FADE_OUT_MS = 340;
 
 let decidedForPageLoad = false;
 let shouldShowForPageLoad = false;
@@ -56,7 +56,7 @@ export const SplashIntro: React.FC = () => {
     setFading(true);
     unmountTimerRef.current = window.setTimeout(() => {
       setVisible(false);
-    }, 180);
+    }, 240);
   }, []);
 
   useEffect(() => {
@@ -110,8 +110,8 @@ export const SplashIntro: React.FC = () => {
       role="dialog"
       aria-label="ManoPo intro animation. Tap anywhere to skip."
       onClick={dismissNow}
-      className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-paper px-6 transition-opacity duration-300 select-none print-hidden ${
-        fading ? 'pointer-events-none opacity-0' : 'opacity-100'
+      className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-paper px-6 select-none print-hidden ${
+        fading ? 'animate-splash-out pointer-events-none' : 'opacity-100'
       }`}
     >
       {/* Counting Bills Fanning Into Crimson Ampao */}
